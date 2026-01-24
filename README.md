@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Private Google Keep Chatbot
 
-## Getting Started
+This is a private, single-user chatbot that uses Google OAuth for access control and OpenAI retrieval against a Google Keep vector store.
 
-First, run the development server:
+## Local Development
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create a `.env.local` with the values from `.env.example`.
+3. Run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit [http://localhost:3000](http://localhost:3000) and sign in with the allowlisted Google account.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Required:
+- `AUTH_SECRET`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `ALLOWED_EMAIL`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `VECTOR_STORE_ID`
 
-## Learn More
+Local dev only:
+- `AUTH_URL=http://localhost:3000`
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment (Vercel)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Push this repo to GitHub.
+2. Import into Vercel.
+3. Add env vars from `.env.example`.
+4. Deploy and test:
+   - Non-logged-in users are redirected to Google login.
+   - Wrong Google account is blocked.
+   - `/api/chat` rejects missing or invalid sessions.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notes Indexing (One-Time/Recurring)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Export Google Keep via Google Takeout.
+2. Convert notes into one text/markdown file per note.
+3. Upload notes to OpenAI and create a vector store.
+4. Set `VECTOR_STORE_ID` in Vercel.
