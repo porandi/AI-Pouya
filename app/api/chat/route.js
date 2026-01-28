@@ -64,16 +64,26 @@ function writeEvent(controller, encoder, event, data) {
 export async function POST(request) {
   const session = await getServerSession(authOptions);
   const allowedEmail = process.env.ALLOWED_EMAIL;
+  console.log("[chat] incoming request", {
+    hasSession: Boolean(session?.user?.email),
+    sessionEmail: session?.user?.email ?? null,
+  });
 
   if (!session?.user?.email || session.user.email !== allowedEmail) {
+    console.warn("[chat] unauthorized", {
+      sessionEmail: session?.user?.email ?? null,
+      allowedEmail,
+    });
     return new Response("Unauthorized", { status: 401 });
   }
 
   if (!process.env.OPENAI_API_KEY) {
+    console.error("[chat] missing OPENAI_API_KEY");
     return new Response("Missing OPENAI_API_KEY", { status: 500 });
   }
 
   if (!process.env.VECTOR_STORE_ID) {
+    console.error("[chat] missing VECTOR_STORE_ID");
     return new Response("Missing VECTOR_STORE_ID", { status: 500 });
   }
 
@@ -81,6 +91,7 @@ export async function POST(request) {
   const messages = Array.isArray(body?.messages) ? body.messages : null;
 
   if (!messages) {
+    console.warn("[chat] invalid request body", { bodyType: typeof body });
     return new Response("Invalid request body", { status: 400 });
   }
 
@@ -92,9 +103,15 @@ export async function POST(request) {
     })),
   ];
 
+  const model = process.env.OPENAI_MODEL ?? "gpt-4.1-mini";
+  console.log("[chat] starting OpenAI stream", {
+    model,
+    messageCount: messages.length,
+  });
+
   const stream = openai.responses.stream(
     {
-      model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
+      model,
       input,
       tools: [
         {
@@ -117,12 +134,16 @@ export async function POST(request) {
         }
 
         const finalResponse = await stream.finalResponse();
+        console.log("[chat] stream complete", {
+          outputItems: finalResponse?.output?.length ?? 0,
+        });
         const sources = buildSources(finalResponse);
         writeEvent(controller, encoder, "sources", sources);
         writeEvent(controller, encoder, "done", { ok: true });
       } catch (error) {
         const message =
           error instanceof Error ? error.message : "Unexpected error";
+        console.error("[chat] stream error", message, error);
         writeEvent(controller, encoder, "error", { message });
       } finally {
         controller.close();
